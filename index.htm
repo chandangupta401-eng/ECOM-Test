@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Love Calculator — Fun App</title>
+  <style>
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; padding: 2rem; max-width: 640px; margin: auto; }
+    label, button { display:block; margin-top: 0.75rem; }
+    input { width:100%; padding:0.5rem; font-size:1rem; }
+    button { padding:0.6rem 0.9rem; font-size:1rem; }
+    .result { margin-top: 1rem; font-size:1.15rem; }
+  </style>
+</head>
+<body>
+  <h1>Love Calculator ❤️ (Just for fun)</h1>
+  <p>Enter two names and press Calculate. This is a playful, deterministic score — for entertainment only.</p>
+
+  <label for="name1">Name 1</label>
+  <input id="name1" placeholder="e.g. Alice" />
+
+  <label for="name2">Name 2</label>
+  <input id="name2" placeholder="e.g. Bob" />
+
+  <button id="calc">Calculate Compatibility</button>
+
+  <div class="result" id="result" aria-live="polite"></div>
+
+  <script>
+    // Deterministic, simple algorithm:
+    // - Sanitize names to letters only
+    // - Count letter frequencies for each name
+    // - common = sum of min(freq1[letter], freq2[letter]) across letters
+    // - score = round((2 * common) / (len1 + len2) * 100)
+    // This yields 0-100 and is reproducible.
+    function sanitize(s) {
+      return (s || '').toLowerCase().replace(/[^a-z]/g, '');
+    }
+
+    function freqMap(s) {
+      const m = {};
+      for (const ch of s) m[ch] = (m[ch] || 0) + 1;
+      return m;
+    }
+
+    function computeScore(a, b) {
+      const s1 = sanitize(a);
+      const s2 = sanitize(b);
+      const len1 = s1.length;
+      const len2 = s2.length;
+      if (len1 === 0 || len2 === 0) return 0;
+      const f1 = freqMap(s1);
+      const f2 = freqMap(s2);
+      let common = 0;
+      for (const k in f1) {
+        if (f2[k]) common += Math.min(f1[k], f2[k]);
+      }
+      const raw = Math.round((2 * common) / (len1 + len2) * 100);
+      return Math.max(0, Math.min(100, raw));
+    }
+
+    function interpretation(score) {
+      if (score >= 90) return "Perfect match! ✨";
+      if (score >= 75) return "Great chemistry! 💫";
+      if (score >= 50) return "Good potential. 🙂";
+      if (score >= 25) return "Could work with effort. 🤔";
+      return "Tough luck — but still fun! 😄";
+    }
+
+    document.getElementById('calc').addEventListener('click', () => {
+      const n1 = document.getElementById('name1').value;
+      const n2 = document.getElementById('name2').value;
+      const score = computeScore(n1, n2);
+      document.getElementById('result').textContent =
+        `${n1 || 'Name 1'} + ${n2 || 'Name 2'} → Compatibility: ${score}% — ${interpretation(score)}`;
+    });
+
+    // Allow pressing Enter in either input to calculate
+    ['name1','name2'].forEach(id => {
+      document.getElementById(id).addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') document.getElementById('calc').click();
+      });
+    });
+  </script>
+</body>
+</html>
